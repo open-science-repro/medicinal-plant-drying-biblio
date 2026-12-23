@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use these analysis scripts, please cite the associated F1000Research article and archived release."
+title: "Medicinal Plant Drying and Bioactive Compound Retention: Bibliometric and Full-Text Synthesis — Analysis Code"
+version: 1.0.0
+date-released: 2026-12-23
+license: MIT
+repository-code: "https://github.com/open-science-repro/medicinal-plant-drying-biblio"
+authors:
+  - family-names: "Setiawan"
+    given-names: "Agus"
+    orcid: "https://orcid.org/0009-0000-4219-2651"

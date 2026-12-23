@@ -1,0 +1,16 @@
+"""Rujukan jangkar di tingkat karya. Kunci string terpecah antaredisi dan ejaan, jadi dokumen penyitasi dihitung dari string rujukan mentah Scopus (nama penulis DAN frasa judul harus muncul berdekatan). Calon: semua karya dengan >= 20 dokumen sesudah penyatuan kunci."""
+import sys; sys.path.insert(0, "skrip"); from inti import *
+P = {"Crank, The mathematics of diffusion (all editions)": r"cran[c]?k.{0,40}mathematics? (?:of )?diffusion", "Midilli et al. 2002": r"midilli.{0,80}new model for single", "Henderson and Pabis 1961 (Grain drying theory series)": r"henderson.{0,60}grain drying theory",
+ "Page 1949": r"page.{0,40}factors? influencing the maximum", "Lewis 1921": r"lewis.{0,40}rate of drying (?:of )?solids?", "Midilli and Kucuk 2003": r"midilli.{0,60}mathematical model+ing of thin[- ]layer drying", "Yaldiz et al. 2001": r"yald.{0,60}mathematical model+ing of thin[- ]layer solar",
+ "Ertekin and Yaldiz 2004": r"ertekin.{0,60}drying of eggplant", "Henderson 1974": r"henderson.{0,40}progress in developing the thin", "Onwude et al. 2016": r"onwude.{0,120}model+ing the thin", "Sharaf-Eldeen et al. 1980": r"sh?araf.{0,90}model for ear corn", "Yaldiz and Ertekin 2001": r"yald.{0,60}thin[- ]layer solar drying of some",
+ "Ozdemir and Devres 1999": r"(?:o|ö)zdemir.{0,60}thin[- ]layer drying characteristics of hazelnut", "Verma et al. 1985": r"verma.{0,90}effects? of drying air parameters", "Zogzas et al. 1996": r"zogzas.{0,90}moisture diffusi?vity data", "Wang and Singh 1978": r"wang.{0,40}single[- ]layer drying equation for rough", "Togrul and Pehlivan 2002": r"to[gğ]rul.{0,60}mathematical model+ing of solar drying of apricots", "Babu et al. 2018": r"babu.{0,90}leaf drying"}
+O = {}
+for kp in ("utama", "gabungan"):
+    G, R, C = muat(kp); X = G[G.asal_korpus.eq("utama")]; r = X.References.fillna("").str.lower().str.replace(r"\s+", " ", regex=True)
+    if kp == "utama": O["n"] = len(G); O["n_dengan_rujukan"] = int((r != "").sum()); O["luar"] = {k: int(r.str.contains(p, regex=True).sum()) for k, p in P.items()}; O["gabungan_crank_fick"] = None
+    q = C.disitasi.value_counts(); t = G.set_index("id"); O["dalam_" + kp] = {i: dict(n=int(k), judul=t.Title[i], tahun=int(t.Year[i])) for i, k in q.head(15).items()}
+# dokumen yang menyitasi minimal satu sumber asal model
+asal = ["Henderson and Pabis 1961 (Grain drying theory series)", "Page 1949", "Lewis 1921", "Midilli et al. 2002", "Henderson 1974", "Yaldiz et al. 2001", "Sharaf-Eldeen et al. 1980", "Verma et al. 1985", "Wang and Singh 1978"]
+G, R, C = muat("utama"); r = G.References.fillna("").str.lower().str.replace(r"\s+", " ", regex=True); M = np.column_stack([r.str.contains(P[a], regex=True) for a in asal]); L = pd.read_csv("label_final/final.csv").set_index("id").loc[G.id]
+O["sitasi_minimal_satu_sumber_model"] = dict(semua=int(M.any(1).sum()), **{l: [int((M.any(1) & (L.label_utama == l).to_numpy()).sum()), int((L.label_utama == l).sum())] for l in ("kinetika", "energi-sistem", "mutu", "campuran")}, kinetika_ya=[int((M.any(1) & (L.kinetika == "ya").to_numpy()).sum()), int((L.kinetika == "ya").sum())])
+O["luar"] = dict(sorted(O["luar"].items(), key=lambda x: -x[1])); json.dump(O, open("hasil/jangkar.json", "w"), indent=1, ensure_ascii=False); print(json.dumps(O, ensure_ascii=False, indent=0)[:3800])
